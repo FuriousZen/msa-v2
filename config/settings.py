@@ -4,6 +4,7 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 ROOT_URLCONF = "config.urls"
 INSTALLED_APPS = [
+    "solar",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -22,7 +23,8 @@ DATABASES = {
         "NAME": "msa",
         "USER": "msa",
         "PASSWORD": os.environ["POSTGRES_PASSWORD"],
-        "HOST": "db",
+        "HOST": os.getenv("PGHOST", "db"), "PORT": os.getenv("PGPORT", "5432"),
     }
 }
 TIME_ZONE = "UTC"
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
