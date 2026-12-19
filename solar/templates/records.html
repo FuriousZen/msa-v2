@@ -2,11 +2,11 @@
 {% block body %}
 <div class="eyebrow">Staff workspace</div><h1>Project records</h1>
 <p>Add projects issued at least one year ago. Changes affect estimates only after you refit. Removing a row keeps it available for restoration.</p>
-<section class="card"><div class="row"><h2>{{ count }} active projects · {% if release %}v{{ release.pk }}{% else %}No trained version{% endif %}</h2>
+<section class="card"><div class="row"><h2>{{ count }} active projects · {% if release %}v{{ release.pk }}{% else %}Run train_models first{% endif %}</h2>
 {% if release %}<form method="post" action="/change/">{% csrf_token %}<button name="action" value="fit">Refit with active projects</button></form>{% endif %}</div>
 <details {% if form.errors %}open{% endif %}><summary>Add completed project</summary>
 <form method="post">{% csrf_token %}<div class="fields">{{ form.as_div }}</div><button class="primary">Add project</button></form></details>
-<div class="scroll"><table><thead><tr><th>City</th><th>Issued</th><th>Closed</th><th>Installer</th><th>Valuation</th><th>Action</th></tr></thead><tbody>
-{% for row in page %}<tr><td>{{ row.city }}</td><td>{{ row.issued|date:"Y-m-d" }}</td><td>{{ row.finished|date:"Y-m-d" }}</td><td>{{ row.installer }}</td><td>{{ row.cost|default_if_none:"—" }}</td><td><form method="post" action="/change/">{% csrf_token %}<input type="hidden" name="id" value="{{ row.pk }}">{% if row.active %}<button class="link" name="action" value="remove">Remove</button>{% else %}<button class="link" name="action" value="restore">Restore</button>{% endif %}</form></td></tr>{% endfor %}
+<div class="scroll"><table><thead><tr><th>ID</th><th>City</th><th>Property</th><th>Issued</th><th>Closed</th><th>Installer</th><th>Valuation</th><th>Action</th></tr></thead><tbody>
+{% for row in page %}<tr><td>{{ row.pk }}</td><td>{{ row.city }}</td><td>{{ row.residential|yesno:"Residential,Non-residential" }}</td><td>{{ row.issued|date:"Y-m-d" }}</td><td>{{ row.finished|date:"Y-m-d" }}</td><td>{{ row.installer }}</td><td>{{ row.cost|default_if_none:"—" }}</td><td><form method="post" action="/change/">{% csrf_token %}<input type="hidden" name="id" value="{{ row.pk }}">{% if row.active %}<button class="link" name="action" value="remove">Remove</button>{% else %}<button class="link" name="action" value="restore">Restore</button>{% endif %}</form></td></tr>{% endfor %}
 </tbody></table></div>{% include "pager.html" %}</section>
 {% endblock %}

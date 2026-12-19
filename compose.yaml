@@ -18,6 +18,7 @@ services:
     build: .
     environment:
       API_TOKEN: ${API_TOKEN:?Set API_TOKEN in .env}
+      PGDATABASE: ${PGDATABASE:-msa}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:

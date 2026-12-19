@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block body %}
 <div class="eyebrow">Your workspace</div><h1>Estimate history</h1><p>Past estimates stay tied to their original model. Research use only.</p>
-<section class="card"><div class="scroll"><table><thead><tr><th>Created</th><th>City</th><th>Issued</th><th>Installer</th><th>Model</th><th>Estimate</th></tr></thead><tbody>
-{% for row in page %}<tr><td>{{ row.created|date:"M j, Y" }}</td><td>{{ row.inputs.city }}</td><td>{{ row.inputs.issued }}</td><td>{{ row.inputs.installer }}</td><td>v{{ row.release_id }}</td><td>{{ row.days }} days</td></tr>{% empty %}<tr><td colspan="6">Your first estimate will appear here.</td></tr>{% endfor %}
+<section class="card"><div class="scroll"><table><thead><tr><th>Created</th><th>City</th><th>Property</th><th>Valuation</th><th>Issued</th><th>Installer</th><th>Model</th><th>Estimate</th></tr></thead><tbody>
+{% for row in page %}<tr><td>{{ row.created|date:"M j, Y" }}</td><td>{{ row.inputs.city }}</td><td>{{ row.inputs.residential|yesno:"Residential,Non-residential" }}</td><td>{{ row.inputs.cost|default_if_none:"—" }}</td><td>{{ row.inputs.issued }}</td><td>{{ row.inputs.installer }}</td><td>v{{ row.release_id }}</td><td>{{ row.days }} days</td></tr>{% empty %}<tr><td colspan="8">Your first estimate will appear here.</td></tr>{% endfor %}
 </tbody></table></div>{% include "pager.html" %}</section>
 {% endblock %}

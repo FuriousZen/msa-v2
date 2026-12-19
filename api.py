@@ -29,7 +29,7 @@ class Project(BaseModel):
     city: str
     residential: bool = Field(strict=True)
     issued: date
-    cost: float | None = Field(default=None, gt=0, le=100000000, allow_inf_nan=False, strict=True)
+    cost: float | None = Field(default=None, ge=.01, le=100000000, allow_inf_nan=False, strict=True)
     installer: str = CHOICES[0]
 
     @field_validator("issued", mode="before")

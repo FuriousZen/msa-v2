@@ -1,59 +1,27 @@
 # Midwest Solar Analytics
 
-A semester engineering project to help a solar team estimate installation timelines. The team initially proposed putting linear regression coefficients in the client's spreadsheet. This rebuild keeps that approach as the benchmark. A more complex model needs to demonstrate a useful improvement on later projects.
+A local research workspace for a semester engineering project. Enter a Twin Cities solar permit, inspect the estimated days to closure, maintain completed projects and compare regression experiments.
 
-The client originally supplied a workbook. This repository contains no client records. The rebuild will use a separately documented public dataset. The planned interface will let staff inspect estimates, add or remove projects and deliberately retrain after reviewing changes.
+**Release decision: research only.** On 700 later permits, the selected forest missed by 51.20 days on average. A city and property median missed by 45.29 days. Do not schedule crews or quote completion dates from this model.
 
-## Phase 0
+[Project brief](output/pdf/Midwest-Solar-Analytics.pdf) · [Data and ML methods](docs/methods.md) · [Interview guide](docs/interview.md) · [Operations](docs/operations.md) · [Audit](docs/audit.md)
 
-The development server displays the project title. Django uses PostgreSQL for its built-in authentication and session tables. There are no installation records or fitted models yet.
+## Start a fresh local copy
 
-## Run locally
-
-Install Docker with Compose and start its engine. From a fresh clone, generate local credentials once in a shell with OpenSSL installed.
+Use Docker Compose, OpenSSL and an empty PostgreSQL volume. Run the first line once per new installation. Never replace credentials on an existing volume.
 
 ```sh
-(umask 077; while read -r key; do printf '%s%s\n' "$key" "$(openssl rand -hex 32)"; done < .env.example > .env)
+test -f .env || (umask 077; while read -r key; do if [ "$key" = PGDATABASE=msa ]; then echo "$key"; continue; fi; printf '%s%s\n' "$key" "$(openssl rand -hex 32)"; done < .env.example > .env)
 docker compose build web
 docker compose run --rm web python manage.py migrate
-docker compose up -d web
+docker compose run --rm web python manage.py import_data
+docker compose run --rm web python manage.py train_models
+docker compose run --rm web python manage.py createsuperuser
+docker compose up -d
 ```
 
-Open http://127.0.0.1:8012/. Keep the same .env while the database volume exists. Rebuild the web image after code changes with `docker compose up -d --build web`.
+Training runs the installer-inclusive 400-trial study on a fresh database. The earlier comparison without installer is preserved in reports/without_installer.json. The database holds the live model, experiments and predictions. Nothing fetches records at runtime. The minimized compressed input is a frozen import fixture. Keep the repository private.
 
-## Verify and stop
+Open [Django](http://127.0.0.1:8012) to estimate or edit projects. [Streamlit](http://127.0.0.1:8512) shows the original benchmark next to current dataset counts. [FastAPI](http://127.0.0.1:8013/docs) uses the same predictor as Django. See the runbook before connecting to any network.
 
-```sh
-docker compose exec web python manage.py check
-docker compose exec web python manage.py migrate --check
-docker compose exec web pytest -q
-docker compose down
-```
-
-The tests use a separate PostgreSQL test database. Stopping Compose retains the development volume. The server is for local development only.
-
-## Review checkpoints
-
-Each phase ends with a review before implementation continues. Keep rationale in documentation and omit inline code comments.
-
-| Phase | Evidence for review |
-| --- | --- |
-| 0. Foundation | Private Git history, reproducible Django startup, migrations and tests |
-| 1. Collection | Frozen public sources, licenses, checksums, milestone definitions and candidate project counts |
-| 2. Storage | Validated one-time import, database constraints and duplicate protection |
-| 3. Exploration | Missingness, duration distributions, geography and incomplete follow-up |
-| 4. Cleaning | Reconciled exclusion counts, imputation decisions, outlier sensitivity and over 3,000 unique eligible installations |
-| 5. Validation | Issue-date features, five chronological folds, label availability checks and a locked later test period |
-| 6. Comparison | Spreadsheet-compatible linear baseline, simple benchmarks, Ridge, random forest, gradient boosting and XGBoost |
-| 7. Tuning | Optuna searches and MLflow records with identical validation periods |
-| 8. Selection | Validation R², errors in days, fit diagnostics, feature comparisons and final holdout results |
-| 9. Explanations | SHAP outputs in verified units |
-| 10. Application | Django workflows, FastAPI inference, Streamlit charts and operational tests |
-| 11. Documentation | Reproducible methodology, one-page summary and interview materials |
-| 12. Audit | Independent fresh-context reviews, fixes and release verification |
-
-## Initial decisions
-
-Estimate calendar days from permit issuance to documented completion. Check what each source means by completion before pooling records. An inspection date may differ from physical installation. Count unique projects after cleaning and distinguish client work from public records.
-
-Keep collection offline so the application can reproduce a training run without external portals. Compare the linear formula with tuned alternatives using the same information available at issuance. Prefer a simpler model when added complexity does not measurably help. Record each later decision with its evidence and limitations.
+For an existing installation use `docker compose up -d`. After code changes run `docker compose build web`, apply pending migrations, then start the services. Run `docker compose run --rm web pytest -q` for isolated PostgreSQL tests. Stop with `docker compose down` to retain the volume.
