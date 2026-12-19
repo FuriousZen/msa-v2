@@ -17,7 +17,11 @@ def simulate(n=4000, seed=42):
     work = 5 + np.ceil(size / 3) + ground * 14 + battery * 12 + (~home) * 21
     delay = winter * (14 + ground * 14) + (size > 25) * 14
     days = np.maximum(1, np.rint(queue + work + delay + rng.normal(0, 8, n))).astype(int)
+    tilt = np.where(ground, rng.integers(20, 46, n), rng.choice([10, 15, 20, 25, 30, 35, 40], n))
+    work = rng.choice(["New", "Alteration", "Addition"], n, p=[.25, .65, .10])
+    permit = rng.choice(["Building", "Electrical"], n)
     return pd.DataFrame({
+        "tilt": tilt, "work_type": work, "permit_type": permit,
         "project_id": [f"SIM-{i:05}" for i in range(n)],
         "issued": issued, "finished": issued + pd.to_timedelta(days, unit="D"),
         "city": np.array(["Madison", "Green Bay", "Eau Claire", "Milwaukee", "La Crosse"])[city],

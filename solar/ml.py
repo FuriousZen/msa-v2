@@ -5,22 +5,27 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, median_absolute_error, r2_score, root_mean_squared_error
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBRegressor
 
-from solar.inputs import features
+from solar.inputs import CATEGORIES, NUMERIC, features
 
 SEED = 42
 BUDGET = {"Ridge": 25, "Forest": 75, "Boosting": 100, "XGBoost": 200}
 
 
 def split(frame):
+    if len(frame) < 100 or frame.days.nunique() < 2:
+        raise ValueError("Supply at least 100 completed projects with varying durations.")
     cutoff = frame.issued.iloc[int(len(frame) * .8)]
     dev = frame[frame.issued + pd.Timedelta(days=365) < cutoff]
     return dev, frame[frame.issued >= cutoff]
 
 
 def folds(dev):
+    if len(dev) < 50:
+        raise ValueError("The first 80% needs more history after the one-year gap.")
     cuts = dev.issued.iloc[np.linspace(int(len(dev) * .4), len(dev), 6, endpoint=True)[:-1].astype(int)].tolist()
     cuts.append(dev.issued.max() + pd.Timedelta(days=1))
     for start, end in zip(cuts, cuts[1:]):
@@ -42,8 +47,12 @@ def estimator(name, params):
     fixed = {} if name in ("Linear", "Ridge") else {"random_state": SEED}
     if name in ("Forest", "XGBoost"):
         fixed["n_jobs"] = 1
-    return make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True),
-                         StandardScaler(), options[name](**fixed, **params))
+    transform = ColumnTransformer([
+        ("numeric", SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True), NUMERIC),
+        ("category", OneHotEncoder(handle_unknown="ignore", min_frequency=5, max_categories=32,
+                                  sparse_output=False), CATEGORIES),
+    ], verbose_feature_names_out=False)
+    return make_pipeline(transform, StandardScaler(), options[name](**fixed, **params))
 
 
 def fit(name, params, frame):
@@ -52,8 +61,12 @@ def fit(name, params, frame):
     return model
 
 
+def model_inputs(model, frame):
+    return features(frame, legacy=not isinstance(model[0], ColumnTransformer))
+
+
 def predict(model, frame):
-    return np.clip(model.predict(features(frame)), 0, 365)
+    return np.clip(model.predict(model_inputs(model, frame)), 0, 365)
 
 
 def scores(y, pred):
@@ -66,7 +79,7 @@ def scores(y, pred):
 
 def baseline(name, train, valid):
     if name == "Group":
-        medians = train.groupby(["city", "residential"]).days.median()
+        medians = train.groupby(["city", "residential"], dropna=False).days.median()
         return np.array([medians.get(key, train.days.median()) for key in zip(valid.city, valid.residential)])
     return np.full(len(valid), train.days.mean() if name == "Mean" else train.days.median())
 

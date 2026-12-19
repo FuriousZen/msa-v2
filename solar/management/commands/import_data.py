@@ -14,12 +14,22 @@ from solar.models import Installation, Snapshot
 
 
 class Command(BaseCommand):
+    def add_arguments(self, parser):
+        parser.add_argument("--synthetic", action="store_true")
+
     @transaction.atomic
     def handle(self, **options):
         lock_edits()
+        if options["synthetic"]:
+            from solar.simulation import simulate
+            from solar.intake import store_frame
+
+            rows = simulate()
+            self.stdout.write(json.dumps(store_frame(rows, "synthetic", len(rows)).audit))
+            return
         raw = gzip.decompress(Path("fixtures/permits.csv.gz").read_bytes())
         digest = hashlib.sha256(raw).hexdigest()
-        if digest != Path("docs/snapshot.sha256").read_text().split()[0]:
+        if digest != Path("fixtures/permits.sha256").read_text().split()[0]:
             raise CommandError("Snapshot checksum mismatch")
         if Snapshot.objects.filter(pk=digest).exists():
             self.stdout.write("Already imported")
@@ -30,7 +40,8 @@ class Command(BaseCommand):
         rows, audit = clean(records)
         Snapshot.objects.create(digest=digest, records=records, audit=audit)
         Installation.objects.bulk_create([
-            Installation(source_id=r.permit, city=r.city, issued=r.issued.date(),
+            Installation(tilt=None if pd.isna(r.tilt) else r.tilt, work_type=r.work_type,
+                         permit_type=r.permit_type, mount=r.mount, source_id=r.permit, city=r.city, issued=r.issued.date(),
                          finished=r.finished.date(), residential=r.residential, installer=r.installer,
                          cost=None if pd.isna(r.cost) else r.cost)
             for r in rows.itertuples()

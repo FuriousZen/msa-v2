@@ -1,21 +1,29 @@
 from django.db import models
 from django.db.models import F, Q
-from solar.companies import CHOICES
+
 
 
 class Snapshot(models.Model):
+    kind = models.CharField(max_length=16, default="public")
     digest = models.CharField(max_length=64, primary_key=True)
     records = models.JSONField()
     audit = models.JSONField(default=dict)
 
 
 class Installation(models.Model):
-    city = models.CharField(max_length=20, choices=[("Minneapolis", "Minneapolis"), ("Saint Paul", "Saint Paul")])
+    city = models.CharField(max_length=80, default="Unknown")
     issued = models.DateField()
     finished = models.DateField()
     cost = models.FloatField(null=True, blank=True)
-    residential = models.BooleanField()
-    installer = models.CharField(max_length=40, choices=[(v, v) for v in CHOICES], default=CHOICES[0])
+    residential = models.BooleanField(null=True)
+    installer = models.CharField(max_length=100, default="Other / unknown")
+    project_id = models.CharField(max_length=100, null=True, unique=True)
+    tilt = models.FloatField(null=True)
+    work_type = models.CharField(max_length=40, default="Unknown")
+    permit_type = models.CharField(max_length=40, default="Unknown")
+    size_kw = models.FloatField(null=True)
+    mount = models.CharField(max_length=40, default="Unknown")
+    battery = models.BooleanField(null=True)
     source_id = models.IntegerField(null=True, unique=True)
     active = models.BooleanField(default=True)
 

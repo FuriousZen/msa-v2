@@ -36,7 +36,7 @@ def suggest(name, t):
     return p
 
 
-def search(windows, digest):
+def search(windows, digest, kind):
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     store = optuna.storages.RDBStorage(storage("tuning"))
     mlflow.set_tracking_uri(storage("tracking"))
@@ -46,7 +46,7 @@ def search(windows, digest):
 
     def evaluate(name, params, number):
         result = validate(name, params, windows)
-        run = client.create_run(experiment.experiment_id, tags={"snapshot": digest, "family": name, "trial": str(number)})
+        run = client.create_run(experiment.experiment_id, tags={"kind": kind, "snapshot": digest, "family": name, "trial": str(number)})
         client.log_batch(run.info.run_id,
             metrics=[mlflow.entities.Metric(k, v, run.info.start_time, 0) for k, v in result.items() if k != "folds"],
             params=[mlflow.entities.Param(k, str(v)) for k, v in params.items()])
@@ -56,7 +56,7 @@ def search(windows, digest):
     for name in ["Mean", "Median", "Group", "Linear", "XGBoost"]:
         results[name + (" default" if name == "XGBoost" else "")] = evaluate(name, {}, "reference")
     for name, budget in BUDGET.items():
-        study = optuna.create_study(study_name=f"v1-{digest}-{name}", storage=store, direction="maximize",
+        study = optuna.create_study(study_name=f"v2-{kind}-{digest}-{name}", storage=store, direction="maximize",
                                     sampler=optuna.samplers.TPESampler(seed=SEED), load_if_exists=True)
 
         def objective(trial):

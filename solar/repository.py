@@ -9,7 +9,7 @@ from solar.models import Installation
 
 def dataset():
     rows = list(Installation.objects.filter(active=True).order_by("issued", "id").values(
-        "city", "residential", "issued", "finished", "cost", "installer"
+        "city", "residential", "issued", "finished", "cost", "installer", "tilt", "work_type", "permit_type", "size_kw", "mount", "battery"
     ))
     digest = hashlib.sha256(json.dumps(rows, default=str).encode()).hexdigest()
     return prepare(rows), digest

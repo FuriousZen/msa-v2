@@ -13,6 +13,23 @@ def prepare(city, frame, columns):
     rows = frame[columns.split()].copy()
     rows.columns = ["permit", "address", "issued", "finished", "cost", "kind", "status", "scope"]
     rows["city"] = city
+    mn = city == "Minneapolis"
+    scope = frame["comments" if mn else "FOLDERDESCRIPTION"].fillna("").str.lower()
+    angle = scope.str.extract(r"(\d{1,2}(?:\.\d+)?)\s*(?:degrees?|°)\s*tilt", expand=False)
+    after = scope.str.extract(r"\btilt(?: angle)?(?: of)?[: ]+(\d{1,2}(?:\.\d+)?)\s*(?:degrees?|°)", expand=False)
+    tilt = pd.to_numeric(angle.fillna(after))
+    rows["tilt"] = tilt.where(tilt.between(0, 90))
+    rows["mount"] = "Unknown"
+    roof = scope.str.contains(r"\broof(?:top)?\b")
+    ground = scope.str.contains(r"ground[- ]mount")
+    rows.loc[roof & ~ground, "mount"] = "Roof"
+    rows.loc[ground & ~roof, "mount"] = "Ground"
+    work = frame["workType" if mn else "WORK_TYPE"].fillna("").str.lower()
+    rows["work_type"] = "Other"
+    rows.loc[work.str.contains("remodel|repair|alter"), "work_type"] = "Alteration"
+    rows.loc[work.str.contains("new"), "work_type"] = "New"
+    rows.loc[work.eq("addition"), "work_type"] = "Addition"
+    rows["permit_type"] = "Building" if mn else frame.FOLDER_TYPE.str.replace(" Permit", "", regex=False)
     names = frame["applicantName" if city == "Minneapolis" else "CONTRACTORNAME"].fillna("").str.casefold()
     rows["installer"] = names.map(lambda v: next((c for c in COMPANIES if c.casefold() in v), CHOICES[0]))
     rows["issued"] = day(rows.issued)

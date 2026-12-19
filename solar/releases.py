@@ -6,14 +6,14 @@ import numpy as np
 from django.db import transaction
 
 from solar.repository import dataset, lock_edits
-from solar.ml import features, fit
+from solar.ml import model_inputs, fit
 from solar.models import Release
 
 
 def explain(model, frame):
     import shap
 
-    x = features(frame)
+    x = model_inputs(model, frame)
     z = model[:-1].transform(x)
     reg = model[-1]
     if hasattr(reg, "coef_"):
@@ -23,7 +23,7 @@ def explain(model, frame):
         tree = shap.TreeExplainer(reg)
         values = tree.shap_values(z)
         base = float(np.asarray(tree.expected_value).item())
-    return base, values, list(x.columns)
+    return base, values, list(model[:-1].get_feature_names_out())
 
 
 @lru_cache(maxsize=2)
@@ -48,8 +48,8 @@ def publish(frame, digest, report, expected=None):
 def refit():
     previous = Release.objects.get(active=True)
     frame, digest = dataset()
-    if len(frame) < 100 or frame.city.nunique() != 2:
-        raise ValueError("Keep at least 100 records and both cities.")
+    if len(frame) < 100 or frame.days.nunique() < 2:
+        raise ValueError("Keep at least 100 records with varying durations.")
     if previous.fingerprint == digest:
         raise ValueError("This version already uses the current records.")
     report = {**previous.report, "refit": True}
