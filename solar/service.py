@@ -1,0 +1,20 @@
+from datetime import timedelta
+
+import pandas as pd
+
+from solar.ml import predict
+from solar.models import Release
+from solar.releases import explain, load
+
+
+def estimate(inputs, details=False):
+    pk = Release.objects.values_list("pk", flat=True).get(active=True)
+    model = load(pk)
+    frame = pd.DataFrame([inputs])
+    days = round(float(predict(model, frame)[0]), 1)
+    result = {"days": days, "release": pk, "completion": inputs["issued"] + timedelta(days=round(days))}
+    if details:
+        base, values, names = explain(model, frame)
+        result["base"] = base
+        result["effects"] = dict(sorted(zip(names, values[0].astype(float).tolist()), key=lambda x: -abs(x[1])))
+    return result

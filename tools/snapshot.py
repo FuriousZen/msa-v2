@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
+from solar.companies import CHOICES, COMPANIES
 
 
 def day(series):
@@ -12,6 +13,8 @@ def prepare(city, frame, columns):
     rows = frame[columns.split()].copy()
     rows.columns = ["permit", "address", "issued", "finished", "cost", "kind", "status", "scope"]
     rows["city"] = city
+    names = frame["applicantName" if city == "Minneapolis" else "CONTRACTORNAME"].fillna("").str.casefold()
+    rows["installer"] = names.map(lambda v: next((c for c in COMPANIES if c.casefold() in v), CHOICES[0]))
     rows["issued"] = day(rows.issued)
     rows["finished"] = day(rows.finished)
     address = rows.pop("address").str.upper().str.replace(r"[^A-Z0-9]", "", regex=True)
@@ -28,7 +31,7 @@ def prepare(city, frame, columns):
 
 
 if __name__ == "__main__":
-    m = prepare("Minneapolis", pd.read_json("data/m.json"), "permitNumber Display issueDate completeDate permit_Value permitType status comments")
+    m = prepare("Minneapolis", pd.read_json("data/archived.json"), "permitNumber Display issueDate completeDate permit_Value permitType status comments")
     s = prepare("Saint Paul", pd.read_json("data/s.json"), "PERMITNUMBER ADDRESS ISSUEDATE FINALDATE EST_VALUE_OF_WORK WORK_TYPE STATUS SUB_TYPE")
     combined = pd.concat([m, s], ignore_index=True)
     combined["permit"] = pd.factorize(combined.city + ":" + combined.permit)[0]

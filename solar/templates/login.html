@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="card login"><div class="eyebrow">Project workspace</div><h1>Sign in</h1>
+<p>Explore solar permit timelines in Minneapolis and Saint Paul.</p>
+<form method="post">{% csrf_token %}{{ form.as_div }}<button class="primary">Sign in →</button></form></section>
+{% endblock %}

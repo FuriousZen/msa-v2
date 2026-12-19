@@ -12,6 +12,7 @@ from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
 
 from solar.models import Installation
+from solar.companies import COMPANIES
 
 SEED = 42
 BUDGET = {"Ridge": 25, "Forest": 75, "Boosting": 100, "XGBoost": 200}
@@ -19,7 +20,7 @@ BUDGET = {"Ridge": 25, "Forest": 75, "Boosting": 100, "XGBoost": 200}
 
 def dataset():
     rows = list(Installation.objects.filter(active=True).order_by("issued", "id").values(
-        "city", "residential", "issued", "finished", "cost"
+        "city", "residential", "issued", "finished", "cost", "installer"
     ))
     digest = hashlib.sha256(json.dumps(rows, default=str).encode()).hexdigest()
     frame = pd.DataFrame(rows)
@@ -41,6 +42,7 @@ def features(frame):
         "Month sine": np.sin(angle),
         "Month cosine": np.cos(angle),
         "Issue year": date.dt.year - 2020,
+        **{name: frame.installer.eq(name).astype(float) for name in COMPANIES},
     })
 
 

@@ -26,7 +26,7 @@ class Command(BaseCommand):
         Snapshot.objects.create(digest=digest, records=records, audit=audit)
         Installation.objects.bulk_create([
             Installation(source_id=r.permit, city=r.city, issued=r.issued.date(),
-                         finished=r.finished.date(), residential=r.residential,
+                         finished=r.finished.date(), residential=r.residential, installer=r.installer,
                          cost=None if pd.isna(r.cost) else r.cost)
             for r in rows.itertuples()
         ])

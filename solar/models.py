@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F, Q
+from solar.companies import CHOICES
 
 
 class Snapshot(models.Model):
@@ -14,6 +15,7 @@ class Installation(models.Model):
     finished = models.DateField()
     cost = models.FloatField(null=True, blank=True)
     residential = models.BooleanField()
+    installer = models.CharField(max_length=40, choices=[(v, v) for v in CHOICES], default=CHOICES[0])
     source_id = models.IntegerField(null=True, unique=True)
     active = models.BooleanField(default=True)
 
