@@ -4,7 +4,7 @@
 <h1>When might the permit close?</h1>
 <p>Estimate the time from issue to recorded closure for solar projects that close within one year.</p>
 {% if release %}
-<div class="warning">Experimental only. The model missed by {{ release.report.holdout.mae|floatformat:1 }} days on average in the original test and underperformed a simple median. Do not use for scheduling.</div>
+<div class="warning">Experimental only. The original forest missed by {{ release.report.holdout.mae|floatformat:1 }} days on average in the original test and lost to a median lookup. The current refit is untested. Do not use for scheduling.</div>
 <div class="grid">
 <section class="card"><h2>Project details</h2><p>Use the values known when the permit was issued.</p>
 <form action="/" method="post">{% csrf_token %}<div class="fields">{{ form.as_div }}</div><button class="primary">Estimate timeline →</button></form></section>

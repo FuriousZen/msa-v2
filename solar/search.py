@@ -13,7 +13,7 @@ def storage(schema):
     db = settings.DATABASES["default"]
     with connection.cursor() as cursor:
         cursor.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
-    return (f"postgresql+psycopg://msa:{quote(db['PASSWORD'], safe='')}@{db['HOST']}:{db['PORT']}/msa"
+    return (f"postgresql+psycopg://msa:{quote(db['PASSWORD'], safe='')}@{db['HOST']}:{db['PORT']}/{db['NAME']}"
             f"?options=-csearch_path%3D{schema}")
 
 

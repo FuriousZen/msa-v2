@@ -2,6 +2,7 @@ from datetime import timedelta
 
 import pandas as pd
 
+from solar.companies import COMPANIES
 from solar.ml import predict
 from solar.models import Release
 from solar.releases import explain, load
@@ -16,5 +17,14 @@ def estimate(inputs, details=False):
     if details:
         base, values, names = explain(model, frame)
         result["base"] = base
-        result["effects"] = dict(sorted(zip(names, values[0].astype(float).tolist()), key=lambda x: -abs(x[1])))
+        effects = dict(zip(names, values[0].astype(float).tolist()))
+        grouped = {
+            "City": effects["Saint Paul"],
+            "Property type": effects["Residential"],
+            "Valuation": effects["Log valuation"] + effects["Unknown valuation"],
+            "Issue month": effects["Month sine"] + effects["Month cosine"],
+            "Issue year": effects["Issue year"],
+            "Installer": sum(effects[k] for k in COMPANIES),
+        }
+        result["effects"] = dict(sorted(grouped.items(), key=lambda x: -abs(x[1])))
     return result

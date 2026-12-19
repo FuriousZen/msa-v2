@@ -9,7 +9,7 @@ COPY tests tests
 COPY solar solar
 COPY tools tools
 COPY fixtures fixtures
-COPY reports reports
+COPY --chown=10001:10001 reports reports
 COPY docs/snapshot.sha256 docs/snapshot.sha256
 COPY api.py dashboard.py ./
 RUN mkdir -p reports && chown 10001 reports

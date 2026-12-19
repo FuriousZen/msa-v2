@@ -9,7 +9,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
 from django.db import close_old_connections, connection
-from solar.ml import dataset
+from solar.repository import dataset
 from solar.models import Release, Snapshot
 
 st.set_page_config(page_title="Midwest Solar | Analytics", layout="wide")
@@ -22,12 +22,16 @@ if not release:
     st.stop()
 r = release.report
 st.warning("Research only. The original forest performed worse than the training mean on later projects. All evaluation charts describe that original benchmark.")
-frame, digest = dataset()
+try:
+    frame, digest = dataset()
+except ValueError as exc:
+    st.warning(str(exc))
+    st.stop()
 a, b, c, d = st.columns(4)
 a.metric("Active records", len(frame))
 b.metric("Model version", f"v{release.pk}")
-c.metric("Holdout R²", f'{r["holdout"]["r2"]:.3f}')
-d.metric("Mean absolute error", f'{r["holdout"]["mae"]:.1f} days')
+c.metric("Original holdout R²", f'{r["holdout"]["r2"]:.3f}')
+d.metric("Original mean absolute error", f'{r["holdout"]["mae"]:.1f} days')
 if release.fingerprint != digest:
     st.info("The active project list differs from the fitted data.")
 section = st.radio("Explore", ["Dataset", "Model comparison", "Tuning", "Errors", "SHAP"], horizontal=True)

@@ -26,8 +26,10 @@ class RecordForm(ProjectForm):
     def clean(self):
         row = super().clean()
         if "issued" in row and "finished" in row:
+            if (date.today() - row["issued"]).days < 365:
+                raise forms.ValidationError("Use a permit issued at least a year ago to allow equal follow-up.")
             if row["finished"] > date.today() or not 0 <= (row["finished"] - row["issued"]).days <= 365:
                 raise forms.ValidationError("Use an observed closure within 365 days of issue, no later than today.")
-            elif Installation.objects.filter(**row, active=True).exists():
-                raise forms.ValidationError("A matching record already exists. Check your entries.")
+            elif Installation.objects.filter(**row).exists():
+                raise forms.ValidationError("A matching record already exists. Restore it if previously removed.")
         return row

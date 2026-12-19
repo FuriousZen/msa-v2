@@ -5,7 +5,8 @@ import numpy as np
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from solar.ml import BUDGET, baseline, dataset, fit, folds, predict, scores, split
+from solar.repository import dataset, lock_edits
+from solar.ml import BUDGET, baseline, fit, folds, predict, scores, split
 from solar.models import Release
 from solar.releases import explain, publish
 
@@ -17,6 +18,7 @@ class Command(BaseCommand):
     def handle(self, restore=None, **kwargs):
         if restore:
             with transaction.atomic():
+                lock_edits()
                 Release.objects.filter(active=True).update(active=False)
                 if not Release.objects.filter(pk=restore).update(active=True):
                     raise CommandError("Unknown release")

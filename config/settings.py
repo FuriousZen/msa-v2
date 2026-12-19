@@ -20,7 +20,7 @@ MIDDLEWARE = [
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "msa",
+        "NAME": os.getenv("PGDATABASE", "msa"),
         "USER": "msa",
         "PASSWORD": os.environ["POSTGRES_PASSWORD"],
         "HOST": os.getenv("PGHOST", "db"), "PORT": os.getenv("PGPORT", "5432"),

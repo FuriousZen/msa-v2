@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from solar.ml import dataset, estimator, features, folds, scores, split
+from solar.repository import dataset
+from solar.ml import estimator, features, folds, scores, split
 from solar.models import Snapshot
 
 

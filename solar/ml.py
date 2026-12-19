@@ -1,6 +1,3 @@
-import hashlib
-import json
-
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
@@ -11,39 +8,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
 
-from solar.models import Installation
-from solar.companies import COMPANIES
+from solar.inputs import features
 
 SEED = 42
 BUDGET = {"Ridge": 25, "Forest": 75, "Boosting": 100, "XGBoost": 200}
-
-
-def dataset():
-    rows = list(Installation.objects.filter(active=True).order_by("issued", "id").values(
-        "city", "residential", "issued", "finished", "cost", "installer"
-    ))
-    digest = hashlib.sha256(json.dumps(rows, default=str).encode()).hexdigest()
-    frame = pd.DataFrame(rows)
-    for col in ["issued", "finished"]:
-        frame[col] = pd.to_datetime(frame[col])
-    frame["days"] = (frame.finished - frame.issued).dt.days
-    return frame, digest
-
-
-def features(frame):
-    date = pd.to_datetime(frame.issued)
-    angle = (date.dt.month - 1) * np.pi / 6
-    cost = frame.cost.astype(float)
-    return pd.DataFrame({
-        "Saint Paul": frame.city.eq("Saint Paul").astype(float),
-        "Residential": frame.residential.astype(float),
-        "Log valuation": np.log1p(cost),
-        "Unknown valuation": cost.isna().astype(float),
-        "Month sine": np.sin(angle),
-        "Month cosine": np.cos(angle),
-        "Issue year": date.dt.year - 2020,
-        **{name: frame.installer.eq(name).astype(float) for name in COMPANIES},
-    })
 
 
 def split(frame):

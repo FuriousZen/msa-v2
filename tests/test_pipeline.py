@@ -8,7 +8,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from solar.forms import RecordForm
-from solar.ml import dataset, features, folds, scores, split
+from solar.repository import dataset
+from solar.ml import features, folds, scores, split
 from solar.models import Installation, Prediction, Release, Snapshot
 from solar.releases import publish
 
@@ -67,6 +68,8 @@ def test_staff_flow_and_rollback(data, admin_client):
         assert admin_client.post("/change/", {"action":action, "id":item.pk}).status_code == 302
         item.refresh_from_db()
         assert item.active == status
+        if not status:
+            assert not RecordForm(dict(project, finished="2023-05-12")).is_valid()
     response = admin_client.post("/", project, follow=True)
     assert b"Estimated permit duration" in response.content
     assert Prediction.objects.count() == 1
@@ -92,3 +95,24 @@ def test_shared_estimate(data):
     result = estimate(row, True)
     assert np.isclose(result["days"], result["base"]+sum(result["effects"].values()), atol=.051)
     assert estimate(row)["days"] == result["days"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_research_api_and_export(monkeypatch):
+    import os
+    from fastapi.testclient import TestClient
+    from api import app
+    from solar.search import storage
+    from django.db import connection
+
+    assert os.access("reports/benchmark.json", os.W_OK)
+    assert f"/{connection.settings_dict['NAME']}?" in storage("tracking")
+    call_command("import_data")
+    frame, digest = dataset()
+    publish(frame, digest, {"winner":"Ridge", "params":{"alpha":10}, "holdout":{"mae":50}})
+    monkeypatch.setenv("API_TOKEN", "test")
+    client = TestClient(app, headers={"Authorization":"Bearer test"})
+    inputs = {**project, "cost": 9000, "residential": True}
+    simple = client.post("/predict", json=inputs).json()
+    detailed = client.post("/explain", json=inputs).json()
+    assert simple["research_only"] and simple["days"] == detailed["days"]

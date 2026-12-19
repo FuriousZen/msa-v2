@@ -5,8 +5,9 @@ import joblib
 import numpy as np
 from django.db import transaction
 
-from solar.ml import dataset, features, fit
-from solar.models import Installation, Release
+from solar.repository import dataset, lock_edits
+from solar.ml import features, fit
+from solar.models import Release
 
 
 def explain(model, frame):
@@ -36,7 +37,7 @@ def publish(frame, digest, report, expected=None):
     joblib.dump(model, buffer, compress=3)
     report["fit_rows"] = len(frame)
     with transaction.atomic():
-        list(Installation.objects.select_for_update().values_list("id", flat=True))
+        lock_edits()
         current = Release.objects.select_for_update().filter(active=True).first()
         if dataset()[1] != digest or (current and current.pk != expected):
             raise ValueError("Data or active model changed. Refresh before fitting again.")
