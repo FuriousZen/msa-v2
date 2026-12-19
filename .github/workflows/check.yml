@@ -1,0 +1,16 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-only-db
+      DJANGO_SECRET_KEY: ci-only-django
+      API_TOKEN: ci-only-token
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build web
+      - run: docker compose run --rm web python manage.py makemigrations --check
+      - run: docker compose run --rm web pytest -q

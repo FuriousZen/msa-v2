@@ -5,3 +5,11 @@
 !manage.py
 !pytest.ini
 **/__pycache__/
+!solar/
+!docs/snapshot.sha256
+!docs/
+!fixtures/
+!api.py
+!dashboard.py
+!tools/
+!reports/

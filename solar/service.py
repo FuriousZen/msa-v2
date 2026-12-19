@@ -12,7 +12,7 @@ def estimate(inputs, details=False):
     model = load(pk)
     frame = pd.DataFrame([inputs])
     days = round(float(predict(model, frame)[0]), 1)
-    result = {"days": days, "release": pk, "completion": inputs["issued"] + timedelta(days=round(days))}
+    result = {"research_only": True, "target": "permit closure within 365 days", "days": days, "release": pk, "completion": inputs["issued"] + timedelta(days=round(days))}
     if details:
         base, values, names = explain(model, frame)
         result["base"] = base

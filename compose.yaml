@@ -13,9 +13,11 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
-  web:
+  web: &service
+    image: msa-v2-web
     build: .
     environment:
+      API_TOKEN: ${API_TOKEN:?Set API_TOKEN in .env}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
@@ -23,6 +25,14 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8012:8000"
-    command: python manage.py runserver 0.0.0.0:8000 --noreload
+    command: gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 90 --threads 3
+  api:
+    <<: *service
+    ports: ["127.0.0.1:8013:8000"]
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+  analytics:
+    <<: *service
+    ports: ["127.0.0.1:8512:8501"]
+    command: streamlit run dashboard.py --server.address=0.0.0.0 --browser.gatherUsageStats=false --server.headless=true
 volumes:
   postgres:

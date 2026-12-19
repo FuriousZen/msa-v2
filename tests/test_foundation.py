@@ -2,10 +2,9 @@ import pytest
 from django.db import connection
 
 
-def test_index(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    assert response.content == b"Midwest Solar Analytics"
+def test_login_required(client):
+    assert client.get("/").status_code == 302
+    assert client.get("/login/").status_code == 200
 
 
 @pytest.mark.django_db

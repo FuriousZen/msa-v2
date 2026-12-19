@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import io
 import json
@@ -14,7 +15,7 @@ from solar.models import Installation, Snapshot
 class Command(BaseCommand):
     @transaction.atomic
     def handle(self, **options):
-        raw = Path("data/snapshot.csv").read_bytes()
+        raw = gzip.decompress(Path("fixtures/permits.csv.gz").read_bytes())
         digest = hashlib.sha256(raw).hexdigest()
         if digest != Path("docs/snapshot.sha256").read_text().split()[0]:
             raise CommandError("Snapshot checksum mismatch")
