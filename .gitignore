@@ -16,3 +16,17 @@ mlartifacts/
 *.dump
 
 tmp/
+README*
+*.md
+docs/
+output/
+reports/
+*.pdf
+*.docx
+*.pptx
+*.xls
+*.xlsm
+*.tsv
+*.joblib
+*.pkl
+*.zip
