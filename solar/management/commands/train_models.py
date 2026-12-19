@@ -1,7 +1,7 @@
 
 import numpy as np
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 
 from solar.repository import dataset, lock_edits
 from solar.ml import BUDGET, baseline, fit, folds, predict, scores, split
@@ -21,6 +21,16 @@ class Command(BaseCommand):
                 if not Release.objects.filter(pk=restore).update(active=True):
                     raise CommandError("Unknown release")
             return
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(84108)")
+            if not cursor.fetchone()[0]:
+                raise CommandError("Training already running in this workspace.")
+            try:
+                self.train()
+            finally:
+                cursor.execute("SELECT pg_advisory_unlock(84108)")
+
+    def train(self):
         if Release.objects.exists():
             raise CommandError("A benchmark already exists. Refit in the application or restore a release.")
         from solar.search import search

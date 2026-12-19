@@ -10,8 +10,8 @@
 <body>
 <header><nav><a class="brand" href="/"><svg width="34" height="34" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#ffce71"/><path stroke="#103b34" stroke-width="3" d="M0 21H40M0 28H40M0 35H40"/></svg>Midwest Solar Analytics</a>
 {% if user.is_authenticated %}
-<a href="/">Estimate</a><a href="/history/">History</a>{% if user.is_staff %}<a href="/records/">Projects</a><a href="http://127.0.0.1:8512/" target="_blank" rel="noopener">Analytics ↗</a>{% endif %}
+<a href="/">Estimate</a><a href="/history/">History</a>{% if user.is_staff %}<a href="/dataset/">Dataset</a><a href="/records/">Projects</a><a href="http://127.0.0.1:8512/" target="_blank" rel="noopener">Analytics ↗</a>{% endif %}
 <form method="post" action="/logout/">{% csrf_token %}<button class="link">Sign out</button></form>
 {% endif %}</nav></header>
-<main>{% block body %}{% endblock %}<footer>Twin Cities, Minnesota &nbsp; · &nbsp; Public permit records &nbsp; · &nbsp; Research preview</footer></main>
+<main>{% for key,values in suggestions.items %}<datalist id="{{ key }}-options">{% for value in values %}<option value="{{ value }}">{% endfor %}</datalist>{% endfor %}{% block body %}{% endblock %}<footer>{{ kind|title }} workspace &nbsp; · &nbsp; Research preview</footer></main>
 </body></html>

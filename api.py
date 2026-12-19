@@ -10,10 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-from solar.companies import CHOICES
 from solar.models import Release
 from solar.releases import load
-from solar.service import estimate
+from solar.service import estimate, source
 
 
 def authorize(authorization: str = Header(default="")):
@@ -26,11 +25,17 @@ app = FastAPI(title="Midwest Solar Analytics", dependencies=[Depends(authorize)]
 
 class Project(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    city: str
-    residential: bool = Field(strict=True)
+    city: str = Field(default="Unknown", min_length=1, max_length=80)
+    residential: bool | None = Field(default=None, strict=True)
+    battery: bool | None = Field(default=None, strict=True)
+    tilt: float | None = Field(default=None, ge=0, le=90, allow_inf_nan=False, strict=True)
+    size_kw: float | None = Field(default=None, ge=.01, le=100000, allow_inf_nan=False, strict=True)
+    mount: str = Field(default="Unknown", min_length=1, max_length=40)
+    work_type: str = Field(default="Unknown", min_length=1, max_length=40)
+    permit_type: str = Field(default="Unknown", min_length=1, max_length=40)
     issued: date
     cost: float | None = Field(default=None, ge=.01, le=100000000, allow_inf_nan=False, strict=True)
-    installer: str = CHOICES[0]
+    installer: str = Field(default="Other / unknown", min_length=1, max_length=100)
 
     @field_validator("issued", mode="before")
     @classmethod
@@ -38,18 +43,9 @@ class Project(BaseModel):
         if not isinstance(value, str) or len(value) != 10:
             raise ValueError("Use YYYY-MM-DD")
         parsed = date.fromisoformat(value)
-        if not 2015 <= parsed.year <= date.today().year + 1:
+        if not 1900 <= parsed.year <= date.today().year + 1:
             raise ValueError("Unsupported issue year")
         return parsed
-
-    @field_validator("city", "installer")
-    @classmethod
-    def supported(cls, value, info):
-        choices = CHOICES if info.field_name == "installer" else ("Minneapolis", "Saint Paul")
-        if value not in choices:
-            raise ValueError("Unknown choice")
-        return value
-
 
 @app.get("/health")
 def health():
@@ -77,7 +73,7 @@ def ready():
 @app.get("/metadata")
 def metadata():
     r = current()
-    return {"version": r.pk, "model": r.report["winner"], "installers": CHOICES, "rows": r.report["fit_rows"]}
+    return {"version": r.pk, "model": r.report["winner"], "dataset": r.report.get("kind", "public"), "rows": r.report["fit_rows"]}
 
 
 def serve(item, details):

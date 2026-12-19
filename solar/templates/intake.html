@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="eyebrow">{{ kind|title }} workspace</div><h1>Project data</h1>
+{% if error %}<div class="warning">{{ error }}</div>{% endif %}
+<div class="grid">
+<section class="card">
+{% if snapshot %}
+<h2>{{ snapshot.kind|title }} dataset</h2>
+<p>{{ snapshot.audit.kept }} of {{ snapshot.audit.initial }} rows retained in the original import.</p>
+<p>Each workspace has its own database. To import another file, start a new private workspace with <code>bash workspace.sh private example</code>.</p>
+{% if trained %}<a href="/records/">Manage projects →</a>{% else %}
+<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Training… Keep this tab open.'">{% csrf_token %}<input type="hidden" name="action" value="train"><p>Compare models using five time windows and 400 tuning trials. This takes several minutes.</p><button class="primary">Train and evaluate</button></form>
+{% endif %}
+{% else %}
+<h2>Import a private spreadsheet</h2>
+<p><a href="?template=1">Download the CSV template</a> or use the same headers in the first sheet of an Excel workbook.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label for="sheet">CSV or XLSX · up to 5 MB and 25,000 rows</label><input id="sheet" type="file" name="sheet" accept=".csv,.xlsx" required>
+{% if preview %}<div class="warning">Preview only. {{ preview.kept }} of {{ preview.initial }} rows retained. {{ preview.dev }} for development and {{ preview.test }} for testing. The rest are reserved for the time gap. Select the same file again to import it.</div>{% endif %}
+<button class="primary">Check file</button>
+{% if preview %}<button class="primary" name="confirm" value="yes">Import checked file</button>{% endif %}
+</form>
+{% endif %}
+</section>
+<section class="card night"><div><div class="eyebrow">Spreadsheet guide</div><h2>One row per completed project</h2>
+<p>Use a unique project_id, issued and finished dates (YYYY-MM-DD). Include projects issued at least one year ago that finished in 0–365 days.</p>
+<p>Include at least 100 rows with varying durations across several years. The split needs a full year between training and evaluation.</p>
+<p>Optional fields include city, installer, residential, battery, mount, work_type, permit_type, size_kw, cost in dollars and tilt in degrees from horizontal (0–90). Use yes or no for flags. Leave unknowns blank.</p>
+<small>Use project codes instead of customer names or addresses. Only upload data approved for this local workspace.</small></div></section>
+</div>
+{% endblock %}

@@ -1,15 +1,21 @@
+import hashlib
+
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
 from solar.repository import lock_edits
 from django.core.paginator import Paginator
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from solar.forms import ProjectForm, RecordForm
-from solar.models import Installation, Prediction, Release
+from solar.models import Installation, Prediction, Release, Snapshot
+from solar.intake import FIELDS, read_sheet, store_frame
+from solar.ml import folds, split
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from solar.releases import refit
-from solar.service import estimate
+from solar.service import estimate, source
 
 
 @login_required
@@ -34,7 +40,8 @@ def result(request):
         return redirect("home")
     prediction = Prediction.objects.get(pk=item["id"], owner=request.user)
     return render(request, "home.html", {"result": item, "form": ProjectForm(initial={
-        **prediction.inputs, "residential": "yes" if prediction.inputs["residential"] else "no"
+        **prediction.inputs, **{key: {True:"yes", False:"no", None:""}[prediction.inputs.get(key)]
+                                for key in ("residential", "battery")}
     }), "release": prediction.release})
 
 
@@ -46,6 +53,8 @@ def history(request):
 
 @user_passes_test(lambda user: user.is_staff)
 def records(request):
+    if source() == "empty":
+        return redirect("intake")
     form = RecordForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
         with transaction.atomic():
@@ -77,3 +86,48 @@ def change(request):
     else:
         return HttpResponseBadRequest("Unknown action")
     return redirect("records")
+
+def workspace(request):
+    context = {"kind": source()}
+    if request.user.is_authenticated and request.path in ("/", "/result/", "/records/"):
+        context["suggestions"] = {
+            field: list(Installation.objects.filter(active=True).order_by(field).values_list(field, flat=True).distinct()[:100])
+            for field in ("city", "installer", "mount", "permit_type", "work_type")
+        }
+    return context
+
+
+@user_passes_test(lambda u: u.is_staff)
+def intake(request):
+    if request.GET.get("template"):
+        return HttpResponse(",".join(FIELDS) + "\n", content_type="text/csv",
+                            headers={"Content-Disposition": "attachment; filename=projects.csv"})
+    snapshot = Snapshot.objects.defer("records").first()
+    trained = Release.objects.filter(active=True).exists()
+    error = None
+    preview = None
+    if request.method == "POST":
+        try:
+            if request.POST.get("action") == "train" and snapshot and not trained:
+                call_command("train_models")
+                return redirect("home")
+            if snapshot:
+                raise ValueError("A dataset is already present. Use a separate workspace.")
+            upload = request.FILES.get("sheet")
+            if not upload or upload.size > 5000000:
+                raise ValueError("Select a CSV or XLSX file up to 5 MB.")
+            contents = upload.read()
+            digest = hashlib.sha256(contents).hexdigest()
+            frame, initial = read_sheet(upload.name, contents)
+            dev, test = split(frame)
+            list(folds(dev))
+            preview = {"initial": initial, "kept": len(frame), "test": len(test), "dev": len(dev)}
+            if request.POST.get("confirm"):
+                if request.session.pop("checked", None) != digest:
+                    raise ValueError("Choose the file you checked or preview the new file first.")
+                store_frame(frame, "private", initial)
+                return redirect("intake")
+            request.session["checked"] = digest
+        except (CommandError, ValueError) as exc:
+            error = str(exc)
+    return render(request, "intake.html", {"snapshot":snapshot, "trained":trained, "error":error, "preview":preview})

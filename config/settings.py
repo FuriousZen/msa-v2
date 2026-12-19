@@ -33,6 +33,7 @@ TEMPLATES = [{
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
+        "solar.views.workspace",
         "django.contrib.auth.context_processors.auth",
     ]},
 }]

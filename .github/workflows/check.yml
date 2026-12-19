@@ -10,7 +10,7 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-django
       API_TOKEN: ci-only-token
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: docker compose build web
       - run: docker compose run --rm web python manage.py makemigrations --check
       - run: docker compose run --rm web pytest -q

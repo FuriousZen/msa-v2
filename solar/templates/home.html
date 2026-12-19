@@ -1,22 +1,22 @@
 {% extends 'base.html' %}
 {% block body %}
-<div class="eyebrow">Permit timeline &nbsp; / &nbsp; Minnesota</div>
-<h1>When might the permit close?</h1>
-<p>Estimate the time from issue to recorded closure for solar projects that close within one year.</p>
+<div class="eyebrow">Solar timeline &nbsp; / &nbsp; {{ kind|title }} workspace</div>
+<h1>When might the project finish?</h1>
+<p>Estimate days from permit issue to {% if kind == "public" %}permit closure{% else %}completion{% endif %} for projects finishing within one year.</p>
 {% if release %}
-<div class="warning">Experimental only. The original forest missed by {{ release.report.holdout.mae|floatformat:1 }} days on average in the original test and lost to a median lookup. The current refit is untested. Do not use for scheduling.</div>
+<div class="warning">{% if kind == "synthetic" %}Simulation only. All projects and operating assumptions are fictional. Results do not measure client performance.{% elif kind == "public" %}Public benchmark. Permit closure can lag installation. Tilt is rarely recorded. Do not use for scheduling.{% else %}Private data. Check the evaluation before relying on any estimate.{% endif %}</div>
 <div class="grid">
-<section class="card"><h2>Project details</h2><p>Use the values known when the permit was issued.</p>
+<section class="card"><h2>Project details</h2><p>Only the issue date is required. Leave unknown values blank.</p>
 <form action="/" method="post">{% csrf_token %}<div class="fields">{{ form.as_div }}</div><button class="primary">Estimate timeline →</button></form></section>
 <section class="card night">
 {% if result %}
-<div><div class="eyebrow">Estimated permit duration</div><div class="big">{{ result.days }} days</div><p>Approximate closure &nbsp; {{ result.completion }}</p></div>
+<div><div class="eyebrow">Estimated duration</div><div class="big">{{ result.days }} days</div><p>Estimated date &nbsp; {{ result.completion }}</p></div>
 <div><h2>What shaped this estimate?</h2><p>Starting at {{ result.base|floatformat:1 }} days, these were the largest model adjustments.</p>
 {% for key,value in result.effects.items %}{% if forloop.counter <= 4 %}<div class="row"><span>{{ key }}</span><strong>{% if value > 0 %}+{% endif %}{{ value|floatformat:1 }} days</strong></div>{% endif %}{% endfor %}
 <br><small>SHAP contributions show associations, not causes. Model v{{ result.release }}.</small></div>
 {% else %}
-<div><div class="eyebrow">About this estimate</div><h2>From approval to sign-off</h2><p>Closure may include inspection and paperwork after installation. Projects still open after a year are outside this estimate.</p><small>{{ release.report.fit_rows }} projects &nbsp; · &nbsp; Model v{{ release.pk }}</small></div>
+<div><div class="eyebrow">About this estimate</div><h2>What the model learned</h2><p>{{ release.report.winner }} on {{ kind }} records. The original holdout had R² {{ release.report.holdout.r2|floatformat:3 }} and mean absolute error {{ release.report.holdout.mae|floatformat:1 }} days. The active full-data fit has no independent score.</p><small>{{ release.report.fit_rows }} projects &nbsp; · &nbsp; Model v{{ release.pk }}</small></div>
 <svg viewBox="0 0 440 190" aria-hidden="true"><circle cx="316" cy="114" r="80" fill="#ffcb63"/><path d="M0 115Q92 63 258 125T440 97V190H0" fill="#387367"/><path d="M0 163Q260 77 440 144V190H0" fill="#83b8a3"/><path d="M0 122L230 73L362 190H0" fill="#102f34"/><path d="M0 122L230 73L362 190M0 158L264 103M30 190L301 136M71 107L126 190M152 89L235 190" fill="none" stroke="#8abeb0" stroke-width="3"/></svg>
 {% endif %}</section></div>
-{% else %}<p>Import the snapshot and train a model to enable estimates.</p>{% endif %}
+{% else %}<p>No trained model yet. {% if user.is_staff %}<a href="/dataset/">Open project data →</a>{% endif %}</p>{% endif %}
 {% endblock %}

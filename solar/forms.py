@@ -2,26 +2,44 @@ from datetime import date
 
 from django import forms
 
-from solar.companies import CHOICES
 from solar.models import Installation
 
 
 class ProjectForm(forms.Form):
-    city = forms.ChoiceField(choices=Installation._meta.get_field("city").choices)
-    residential = forms.TypedChoiceField(label="Property", choices=[("yes", "Residential"), ("no", "Non-residential")], coerce=lambda x: x == "yes")
+    city = forms.CharField(max_length=80, required=False)
+    residential = forms.TypedChoiceField(label="Property", choices=[("", "Unknown"), ("yes", "Residential"), ("no", "Commercial")], required=False, empty_value=None, coerce=lambda x: x == "yes")
     issued = forms.DateField(label="Permit issued", initial=date.today, widget=forms.DateInput(attrs={"type": "date"}))
-    installer = forms.ChoiceField(choices=[(c, c) for c in CHOICES])
-    cost = forms.FloatField(label="Permit valuation ($, optional)", required=False, min_value=.01, max_value=100000000)
+    installer = forms.CharField(max_length=100, required=False)
+    cost = forms.FloatField(label="Valuation ($)", required=False, min_value=.01, max_value=100000000)
+    size_kw = forms.FloatField(label="System size (kW)", required=False, min_value=.01, max_value=100000)
+    tilt = forms.FloatField(label="Tilt from horizontal (°)", required=False, min_value=0, max_value=90)
+    battery = forms.TypedChoiceField(label="Battery storage", choices=[("", "Unknown"), ("yes", "Yes"), ("no", "No")], required=False, empty_value=None, coerce=lambda x: x == "yes")
+    mount = forms.CharField(max_length=40, required=False)
+    work_type = forms.CharField(max_length=40, required=False)
+    permit_type = forms.CharField(max_length=40, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in ("city", "installer", "mount", "work_type", "permit_type"):
+            self.fields[field].widget.attrs["list"] = field + "-options"
+            self.fields[field].widget.attrs["placeholder"] = "Choose or type"
+
+    def clean(self):
+        data = super().clean()
+        for field in ("city", "installer", "mount", "work_type", "permit_type"):
+            if data.get(field) == "":
+                data[field] = "Other / unknown" if field == "installer" else "Unknown"
+        return data
 
     def clean_issued(self):
         value = self.cleaned_data["issued"]
-        if not 2015 <= value.year <= date.today().year + 1:
-            raise forms.ValidationError("Use a date from 2015 through next year.")
+        if not 1900 <= value.year <= date.today().year + 1:
+            raise forms.ValidationError("Use a date from 1900 through next year.")
         return value
 
 
 class RecordForm(ProjectForm):
-    finished = forms.DateField(label="Permit closed", widget=forms.DateInput(attrs={"type": "date"}))
+    finished = forms.DateField(label="Completion date", widget=forms.DateInput(attrs={"type": "date"}))
 
     def clean(self):
         row = super().clean()

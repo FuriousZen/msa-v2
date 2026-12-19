@@ -14,14 +14,35 @@ from solar.models import Release, Snapshot
 
 st.set_page_config(page_title="Midwest Solar | Analytics", layout="wide")
 close_old_connections()
-st.caption("MIDWEST SOLAR ANALYTICS   /   TWIN CITIES")
-st.title("Permit research")
+kind = Snapshot.objects.values_list("kind", flat=True).first() or "empty"
+if kind == "private":
+    from django.contrib.auth import authenticate
+    if not st.session_state.get("staff"):
+        with st.form("sign-in"):
+            username = st.text_input("Staff username")
+            password = st.text_input("Password", type="password")
+            if st.form_submit_button("Sign in"):
+                user = authenticate(username=username, password=password)
+                if user and user.is_staff:
+                    st.session_state.staff = True
+                    st.rerun()
+                st.error("Staff login required.")
+        st.stop()
+    if st.button("Sign out"):
+        st.session_state.clear()
+        st.rerun()
+st.caption("MIDWEST SOLAR ANALYTICS   /   " + kind.upper())
+st.title("Solar project analysis")
 release = Release.objects.defer("artifact").filter(active=True).first()
 if not release:
     st.info("Import projects and run training to view results.")
     st.stop()
 r = release.report
-st.warning("Research only. The original forest performed worse than the training mean on later projects. All evaluation charts describe that original benchmark.")
+if kind == "synthetic":
+    st.warning("Simulation only. These scores measure recovery of assumed rules, not real project performance.")
+elif kind == "public":
+    st.warning("Public records measure administrative closure. Do not use these estimates for scheduling.")
+st.caption(f"Benchmark model: {r['winner']}. Evaluation describes the original time split. Refit accuracy is unmeasured.")
 try:
     frame, digest = dataset()
 except ValueError as exc:
@@ -36,11 +57,13 @@ if release.fingerprint != digest:
     st.info("The active project list differs from the fitted data.")
 section = st.radio("Explore", ["Dataset", "Model comparison", "Tuning", "Errors", "SHAP"], horizontal=True)
 if section == "Dataset":
-    city = st.selectbox("City", ["Both", "Minneapolis", "Saint Paul"])
-    subset = frame if city == "Both" else frame[frame.city == city]
+    city = st.selectbox("City", [None, *sorted(frame.city.unique())], format_func=lambda value: value or "All cities")
+    subset = frame if city is None else frame[frame.city == city]
     st.subheader("Days to permit closure")
     st.bar_chart(subset.groupby((subset.days // 15) * 15).size().rename("Projects"), x_label="Start of 15-day bin")
     st.dataframe(subset.groupby("city").days.describe())
+    st.subheader("Feature coverage")
+    st.dataframe(subset[["cost", "size_kw", "tilt", "mount", "work_type", "permit_type"]].replace("Unknown", np.nan).count().rename("Known rows"))
     st.subheader("Cleaning audit · original import")
     st.json(Snapshot.objects.get().audit)
 elif section == "Model comparison":

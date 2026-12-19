@@ -31,7 +31,7 @@ def folds(dev):
     for start, end in zip(cuts, cuts[1:]):
         train = dev[dev.issued + pd.Timedelta(days=365) < start]
         valid = dev[(dev.issued >= start) & (dev.issued < end)]
-        if train.empty or len(valid) < 2:
+        if len(train) < 2 or len(valid) < 2:
             raise ValueError("Insufficient dated records for temporal validation")
         yield train, valid
 
@@ -71,7 +71,7 @@ def predict(model, frame):
 
 def scores(y, pred):
     return {
-        "r2": float(r2_score(y, pred)), "mae": float(mean_absolute_error(y, pred)),
+        "r2": float(r2_score(y, pred)) if len(y) > 1 else None, "mae": float(mean_absolute_error(y, pred)),
         "rmse": float(root_mean_squared_error(y, pred)), "median_ae": float(median_absolute_error(y, pred)),
         "bias": float(np.mean(pred - np.asarray(y))),
     }

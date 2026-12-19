@@ -6,6 +6,7 @@ from solar import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("result/", views.result, name="result"),
+    path("dataset/", views.intake, name="intake"),
     path("history/", views.history, name="history"),
     path("records/", views.records, name="records"),
     path("change/", views.change, name="change"),

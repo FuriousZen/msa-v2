@@ -26,7 +26,7 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8012:8000"
-    command: gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 90 --threads 3
+    command: gunicorn config.wsgi --bind 0.0.0.0:8000 --timeout 1800 --threads 3
   api:
     <<: *service
     ports: ["127.0.0.1:8013:8000"]

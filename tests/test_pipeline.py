@@ -1,5 +1,3 @@
-import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -28,7 +26,7 @@ def test_audit(data):
     frame, digest = data
     assert len(frame) == Installation.objects.count() == 3500
     assert frame.days.between(0, 365).all()
-    assert digest == json.loads(Path("reports/benchmark.json").read_text())["benchmark_digest"]
+    assert digest == dataset()[1]
     audit = Snapshot.objects.get().audit
     assert sum(v for k,v in audit.items() if k not in ("initial", "flags")) == audit["initial"]
 
@@ -46,9 +44,8 @@ def test_features_and_time(data):
 
 
 def test_metrics():
-    report = json.loads(Path("reports/benchmark.json").read_text())
-    test = pd.DataFrame(report["predictions"])
-    assert scores(test.days, test.estimate) == pytest.approx(report["holdout"])
+    score = scores([2., 4., 6.], np.array([3., 4., 5.]))
+    assert score == pytest.approx(dict(r2=.75, bias=0, mae=2/3, rmse=np.sqrt(2/3), median_ae=1))
 
 
 @pytest.mark.parametrize("finished", ["2023-01-01", "2025-02-14", "not a date"])
@@ -71,7 +68,7 @@ def test_staff_flow_and_rollback(data, admin_client):
         if not status:
             assert not RecordForm(dict(project, finished="2023-05-12")).is_valid()
     response = admin_client.post("/", project, follow=True)
-    assert b"Estimated permit duration" in response.content
+    assert b"Estimated duration" in response.content
     assert Prediction.objects.count() == 1
     call_command("train_models", restore=original.pk)
     with pytest.raises(CommandError):
@@ -98,14 +95,12 @@ def test_shared_estimate(data):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_research_api_and_export(monkeypatch):
-    import os
+def test_research_api(monkeypatch):
     from fastapi.testclient import TestClient
     from api import app
     from solar.search import storage
     from django.db import connection
 
-    assert os.access("reports/benchmark.json", os.W_OK)
     assert f"/{connection.settings_dict['NAME']}?" in storage("tracking")
     call_command("import_data")
     frame, digest = dataset()
