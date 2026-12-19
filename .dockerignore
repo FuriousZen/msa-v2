@@ -1,0 +1,7 @@
+*
+!config/
+!tests/
+!requirements.txt
+!manage.py
+!pytest.ini
+**/__pycache__/
